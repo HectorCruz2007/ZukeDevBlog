@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Coyote time en Godot 4 · ZukeDevBlog</title>
+  <meta name="description" content="Deja que el jugador salte unos milisegundos después de pisar el borde de una plataforma.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&family=Space+Grotesk:wght@500;700&display=swap">
+  <link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+<div class="blog">
+  <header class="blog-topbar">
+    <a href="../../index.html" aria-label="Inicio"><span class="logo">zuke<span>/</span>dev</span></a>
+    <nav class="blog-links" aria-label="Blog"><a href="../../index.html">Inicio</a></nav>
+  </header>
+  <main class="article-wrap">
+    <article class="article">
+      <a href="../../index.html" class="back">← Volver a todos los posts</a>
+      <h1 class="art-title">Coyote time en Godot 4</h1>
+      <p class="art-lead">Deja que el jugador salte unos milisegundos después de pisar el borde de una plataforma.</p>
+      <div class="byline">
+        <span class="avatar" aria-hidden="true">H</span>
+        <span><b>Hector</b> · 03 dic 2026 · 2 min de lectura</span>
+      </div>
+      <img class="art-cover" src="../../img/a936fc3cec6b4adf8b4d26fe080bccd3.png" alt="">
+      <p class="art-p">¿Alguna vez saltaste en un juego, viste que ya habías pasado el borde y aun así el personaje saltó? Eso es el coyote time: un pequeño margen de tiempo en el que el jugador todavía puede saltar después de dejar de tocar el suelo, como el coyote de las caricaturas que no cae hasta que mira hacia abajo. Hace que los saltos se sientan justos en lugar de fallar por un fotograma. En este tutorial lo implementamos en Godot 4 con GDScript, para quien ya tiene un personaje que se mueve y salta.</p>
+      <hr class="art-divider">
+      <h2 class="art-h2">Lo que necesitas</h2>
+      <ul class="art-list"><li>Godot 4.3 o superior</li><li>Un CharacterBody2D con movimiento horizontal y salto básicos</li><li>Una acción de salto en el Input Map (aquí uso ui_accept)</li><li>Conocimientos básicos de GDScript</li></ul>
+      <hr class="art-divider">
+      <h2 class="art-h2">Paso 1: Guarda el tiempo de gracia</h2>
+      <p class="art-p">Necesitamos dos cosas: una constante con cuántos segundos dura el margen y una variable que cuente cuánto margen queda. Un valor entre 0.08 y 0.15 segundos funciona bien. Empieza con 0.12.</p>
+      <div class="art-code"><span>python</span><pre><code>const COYOTE_TIME := 0.12  # segundos de gracia
+
+var coyote_timer := 0.0</code></pre></div>
+      <hr class="art-divider">
+      <h2 class="art-h2">Paso 2: Reinicia y descuenta el temporizador</h2>
+      <p class="art-p">Dentro de _physics_process, mientras el personaje está en el suelo rellenamos el temporizador al máximo. Cuando está en el aire, aplicamos la gravedad y descontamos el tiempo que pasa en cada fotograma.</p>
+      <div class="art-code"><span>text</span><pre><code>if is_on_floor():
+    coyote_timer = COYOTE_TIME
+else:
+    velocity += get_gravity() * delta
+    coyote_timer -= delta</code></pre></div>
+      <hr class="art-divider">
+      <h2 class="art-h2">Paso 3: Salta mientras quede margen</h2>
+      <p class="art-p">Antes preguntábamos si el personaje estaba en el suelo para permitir el salto. Ahora preguntamos si todavía queda coyote time. Después de saltar ponemos el temporizador en 0. Si no lo hicieras, el personaje seguiría teniendo margen en el aire y podría saltar una segunda vez.</p>
+      <div class="art-code"><span>text</span><pre><code>if Input.is_action_just_pressed(&quot;ui_accept&quot;) and coyote_timer &gt; 0.0:
+    velocity.y = JUMP_VELOCITY
+    coyote_timer = 0.0</code></pre></div>
+      <hr class="art-divider">
+      <h2 class="art-h2">Resultado</h2>
+      <p class="art-p">Así queda el script completo. Al caminar hasta el borde de una plataforma y pulsar saltar un instante después de salir de ella, el personaje salta como si todavía estuviera pisando. Los saltos se sienten más permisivos sin que el jugador note por qué.</p>
+      <div class="art-code"><span>text</span><pre><code>extends CharacterBody2D
+
+const SPEED := 300.0
+const JUMP_VELOCITY := -400.0
+const COYOTE_TIME := 0.12
+
+var coyote_timer := 0.0
+
+func _physics_process(delta: float) -&gt; void:
+    if is_on_floor():
+        coyote_timer = COYOTE_TIME
+    else:
+        velocity += get_gravity() * delta
+        coyote_timer -= delta
+
+    if Input.is_action_just_pressed(&quot;ui_accept&quot;) and coyote_timer &gt; 0.0:
+        velocity.y = JUMP_VELOCITY
+        coyote_timer = 0.0
+
+    var direction := Input.get_axis(&quot;ui_left&quot;, &quot;ui_right&quot;)
+    velocity.x = direction * SPEED
+    move_and_slide()</code></pre></div>
+      <blockquote class="art-quote"><p>“Control en tiempo real de objetos virtuales en un espacio simulado, con interacciones enfatizadas mediante pulido.”</p><cite>— Steve Swink, Game Feel (2008)</cite></blockquote>
+      <hr class="art-divider">
+    </article>
+  </main>
+  <footer class="blog-footer">
+    <span class="logo" style="font-size:14px">zuke<span>/</span>dev</span>
+    <span>© 2026 ZukeDevBlog · Hecho por Hector · Generado con el CMS de ZukeDevBlog</span>
+  </footer>
+</div>
+</body>
+</html>
